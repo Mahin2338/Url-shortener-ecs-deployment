@@ -1,3 +1,5 @@
+variable "prefix" { type = string }
+
 variable "vpc_id" {
   type = string
 }
@@ -5,8 +7,3 @@ variable "vpc_id" {
 variable "app_port" {
   type = string
 }
-
-variable "vpc_cidr" {
-  type = string
-}
-

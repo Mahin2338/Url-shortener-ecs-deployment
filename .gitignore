@@ -1,7 +1,6 @@
 *.tfstate
 *.tfstate.*
 .terraform/
-.terraform.lock.hcl
 *.tfvars
 *!example.tfvars
 
@@ -27,3 +26,8 @@ Thumbs.db
 **/*.tfstate.*
 *.tfvars
 !example.tfvars
+__pycache__/
+.pytest_cache/
+.venv/
+*.tfbackend
+*.tfplan

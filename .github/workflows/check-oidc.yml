@@ -1,0 +1,37 @@
+name: Check AWS OIDC
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment
+        required: true
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  id-token: write
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    environment: ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: github-${{ github.run_id }}
+          role-duration-seconds: 900
+          aws-region: eu-west-2
+          unset-current-credentials: true
+      - name: Verify environment role and repository
+        env:
+          PREFIX: url-shortener-${{ inputs.target }}
+        run: |
+          arn=$(aws sts get-caller-identity --query Arn --output text)
+          if [[ "$arn" != */"$PREFIX-github-publisher"/* ]]; then
+            echo "Unexpected AWS role for $PREFIX" >&2
+            exit 1
+          fi
+          aws ecr describe-repositories --repository-names "$PREFIX" --query 'repositories[0].repositoryName' --output text

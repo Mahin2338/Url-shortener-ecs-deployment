@@ -1,8 +1,6 @@
 terraform {
-  required_version = ">= 1.0"
-}
+  required_version = ">= 1.10"
 
-terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -11,7 +9,13 @@ terraform {
   }
 }
 
-
 provider "aws" {
   region = "eu-west-2"
+  default_tags {
+    tags = {
+      Project     = "url-shortener"
+      Environment = local.environment
+      ManagedBy   = "Terraform"
+    }
+  }
 }

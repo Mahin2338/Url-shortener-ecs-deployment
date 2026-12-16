@@ -1,43 +1,54 @@
-module "networking" {
-  source = "../../modules/networking"
-  vpc_endpoints_sg_id = module.security.vpc_endpoints_sg_id
+locals {
+  environment = "dev"
+  prefix      = "url-shortener-${local.environment}"
+}
 
+module "networking" {
+  source              = "../../modules/networking"
+  prefix              = local.prefix
+  vpc_cidr            = "10.10.0.0/16"
+  vpc_endpoints_sg_id = module.security.vpc_endpoints_sg_id
 }
 
 module "security" {
-    source = "../../modules/security-groups"
-    vpc_id = module.networking.vpc_id
-    app_port = var.app_port
-    vpc_cidr = module.networking.vpc_cidr_block
-  
-
-    
+  source   = "../../modules/security-groups"
+  prefix   = local.prefix
+  vpc_id   = module.networking.vpc_id
+  app_port = var.app_port
 }
 
 module "dynamodb" {
-  source = "../../modules/dynamodb"
-
+  source              = "../../modules/dynamodb"
+  deletion_protection = false
+  prefix              = local.prefix
 }
 
 module "ecr" {
-  source = "../../modules/ecr"
+  environment = local.environment
+  source      = "../../modules/ecr"
+  prefix      = local.prefix
 }
 
 module "ecs" {
-  source = "../../modules/ecs"
-  dynamodb_table_arn = module.dynamodb.dynamodb_table_arn
-  ecs_sg_id = [module.security.ecs_sg_id]
-  private_subnet_ids = module.networking.private_subnet_ids
+  github_role_name     = module.ecr.github_role_name
+  repository_arn       = module.ecr.repository_arn
+  source               = "../../modules/ecs"
+  prefix               = local.prefix
+  desired_count        = 1
+  log_retention_days   = 7
+  container_image      = "${module.ecr.ecr_repository_url}:${var.image_tag}"
+  dynamodb_table_name  = module.dynamodb.dynamodb_table_name
+  dynamodb_table_arn   = module.dynamodb.dynamodb_table_arn
+  ecs_sg_id            = [module.security.ecs_sg_id]
+  private_subnet_ids   = module.networking.private_subnet_ids
   ecs_target_group_arn = module.alb.blue_target_group_arn
-  
-
+  depends_on           = [module.alb]
 }
 
 module "alb" {
-  source = "../../modules/alb"
-  vpc_id = module.networking.vpc_id
-  alb_sg_id = module.security.alb_sg_id
+  source            = "../../modules/alb"
+  prefix            = local.prefix
+  vpc_id            = module.networking.vpc_id
+  alb_sg_id         = module.security.alb_sg_id
   public_subnet_ids = module.networking.public_subnet_ids
 }
-
-

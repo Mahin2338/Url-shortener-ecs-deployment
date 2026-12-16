@@ -1,8 +1,8 @@
 resource "aws_dynamodb_table" "url-shortener" {
-  name             = "url-shortener"
-  hash_key         = "id"
-  billing_mode     = "PAY_PER_REQUEST"
-
+  name                        = var.prefix
+  deletion_protection_enabled = var.deletion_protection
+  hash_key                    = "id"
+  billing_mode                = "PAY_PER_REQUEST"
 
   attribute {
     name = "id"
@@ -14,6 +14,6 @@ resource "aws_dynamodb_table" "url-shortener" {
   }
 
   tags = {
-    Name = "url-shortener-table"
+    Name = "${var.prefix}-table"
   }
 }

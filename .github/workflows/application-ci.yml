@@ -1,0 +1,51 @@
+name: Application CI
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Lint and test
+        working-directory: url-shortener/app
+        run: |
+          python -m pip install -r requirements-dev.txt
+          ruff check src tests
+          python -m pytest -q
+      - name: Build image
+        run: docker build --platform linux/amd64 -t shortener:tested url-shortener/app
+      - name: Check the running container
+        run: |
+          docker run -d --name shortener -p 127.0.0.1:8080:8080 shortener:tested
+          trap 'docker logs shortener; docker rm -f shortener' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/healthz | jq -e '.status == "ok"'
+      - name: Scan image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: shortener:tested
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - if: github.event_name != 'pull_request'
+        run: docker save shortener:tested | gzip > image.tar.gz
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-image
+          path: image.tar.gz
+          retention-days: 7
+          overwrite: true

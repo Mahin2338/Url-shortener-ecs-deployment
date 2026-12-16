@@ -1,0 +1,76 @@
+name: Terraform CI
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [dev, prod]
+        required: true
+        description: Environment to plan
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.4
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+      - name: Check Terraform
+        run: |
+          terraform fmt -check -recursive infra
+          for root in infra/bootstrap infra/envs/dev infra/envs/prod; do
+            terraform -chdir="$root" init -backend=false -lockfile=readonly
+            terraform -chdir="$root" validate
+            tflint --chdir="$root"
+          done
+      - name: Scan infrastructure
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: config
+          scan-ref: infra
+          skip-dirs: '**/.terraform'
+          severity: CRITICAL
+          exit-code: '1'
+
+  plan:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: validate
+    environment: plan-${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: 1.16.4
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: eu-west-2
+      - name: Preview changes against saved state
+        working-directory: infra/envs/${{ inputs.target }}
+        env:
+          BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_VAR_image_tag: ${{ vars.BOOTSTRAP_IMAGE_TAG }}
+        run: |
+          : "${TF_VAR_image_tag:?Set BOOTSTRAP_IMAGE_TAG}"
+          [[ "$BUCKET" == url-shortener-state-* ]] || exit 1
+          terraform init -input=false -lockfile=readonly -backend-config="bucket=${BUCKET:?}"
+          terraform plan -input=false -refresh=false -lock=false

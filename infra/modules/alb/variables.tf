@@ -1,3 +1,5 @@
+variable "prefix" { type = string }
+
 variable "alb_sg_id" {
   type = string
 }

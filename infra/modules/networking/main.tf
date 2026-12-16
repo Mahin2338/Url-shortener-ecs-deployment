@@ -1,46 +1,40 @@
 module "vpc" {
-  source = "terraform-aws-modules/vpc/aws"
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "6.9.0"
 
-  name = "main"
-  cidr = "10.0.0.0/16"
+  name = var.prefix
+  cidr = var.vpc_cidr
 
   azs             = ["eu-west-2a", "eu-west-2b"]
-  private_subnets = ["10.0.1.0/24", "10.0.2.0/24"]
-  public_subnets  = ["10.0.101.0/24", "10.0.102.0/24"]
+  private_subnets = [cidrsubnet(var.vpc_cidr, 8, 1), cidrsubnet(var.vpc_cidr, 8, 2)]
+  public_subnets  = [cidrsubnet(var.vpc_cidr, 8, 101), cidrsubnet(var.vpc_cidr, 8, 102)]
 
   enable_nat_gateway = false
-  enable_vpn_gateway = false 
+  enable_vpn_gateway = false
 
   enable_dns_hostnames = true
-  enable_dns_support = true
-
-  tags = {
-    Terraform = "true"
-    Environment = "dev"
-  }
+  enable_dns_support   = true
 }
-
-
 
 # S3 Endpoint
 resource "aws_vpc_endpoint" "s3" {
-  vpc_id            = module.vpc.vpc_id
-  service_name      = "com.amazonaws.eu-west-2.s3"
-  route_table_ids   = module.vpc.private_route_table_ids
+  vpc_id          = module.vpc.vpc_id
+  service_name    = "com.amazonaws.eu-west-2.s3"
+  route_table_ids = module.vpc.private_route_table_ids
 
   tags = {
-    Name = "s3-endpoint"
+    Name = "${var.prefix}-s3-endpoint"
   }
 }
 
 # DynamoDB Endpoint
 resource "aws_vpc_endpoint" "dynamodb" {
-  vpc_id            = module.vpc.vpc_id
-  service_name      = "com.amazonaws.eu-west-2.dynamodb"
-  route_table_ids   = module.vpc.private_route_table_ids
+  vpc_id          = module.vpc.vpc_id
+  service_name    = "com.amazonaws.eu-west-2.dynamodb"
+  route_table_ids = module.vpc.private_route_table_ids
 
   tags = {
-    Name = "dynamodb-endpoint"
+    Name = "${var.prefix}-dynamodb-endpoint"
   }
 }
 
@@ -54,7 +48,7 @@ resource "aws_vpc_endpoint" "ecr_api" {
   private_dns_enabled = true
 
   tags = {
-    Name = "ecr-api-endpoint"
+    Name = "${var.prefix}-ecr-api-endpoint"
   }
 }
 
@@ -68,7 +62,7 @@ resource "aws_vpc_endpoint" "ecr_dkr" {
   private_dns_enabled = true
 
   tags = {
-    Name = "ecr-docker-endpoint"
+    Name = "${var.prefix}-ecr-docker-endpoint"
   }
 }
 
@@ -82,7 +76,7 @@ resource "aws_vpc_endpoint" "logs" {
   private_dns_enabled = true
 
   tags = {
-    Name = "cloudwatch-endpoint"
+    Name = "${var.prefix}-cloudwatch-endpoint"
   }
 }
 
@@ -96,6 +90,6 @@ resource "aws_vpc_endpoint" "ecs" {
   private_dns_enabled = true
 
   tags = {
-    Name = "ecs-endpoint"
+    Name = "${var.prefix}-ecs-endpoint"
   }
 }
