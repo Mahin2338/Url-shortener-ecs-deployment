@@ -7,3 +7,5 @@ variable "vpc_id" {
 variable "app_port" {
   type = string
 }
+
+variable "gateway_prefix_lists" { type = map(string) }

@@ -11,10 +11,11 @@ module "networking" {
 }
 
 module "security" {
-  source   = "../../modules/security-groups"
-  prefix   = local.prefix
-  vpc_id   = module.networking.vpc_id
-  app_port = var.app_port
+  gateway_prefix_lists = module.networking.gateway_prefix_lists
+  source               = "../../modules/security-groups"
+  prefix               = local.prefix
+  vpc_id               = module.networking.vpc_id
+  app_port             = var.app_port
 }
 
 module "dynamodb" {
