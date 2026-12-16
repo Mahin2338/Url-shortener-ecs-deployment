@@ -32,7 +32,7 @@ jobs:
         run: |
           docker run -d --name shortener -p 127.0.0.1:8080:8080 shortener:tested
           trap 'docker logs shortener; docker rm -f shortener' EXIT
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/healthz | jq -e '.status == "ok"'
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 --max-time 4 http://127.0.0.1:8080/healthz | jq -e '.status == "ok"'
       - name: Scan image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
