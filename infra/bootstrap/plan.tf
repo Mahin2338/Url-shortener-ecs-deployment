@@ -45,7 +45,18 @@ resource "aws_iam_role_policy" "plan" {
       },
       {
         Effect   = "Allow"
-        Action   = ["iam:ListOpenIDConnectProviders", "ec2:DescribeAvailabilityZones"]
+        Action   = "kms:Decrypt"
+        Resource = aws_kms_key.state.arn
+        Condition = {
+          StringEquals = {
+            "kms:ViaService"                   = "s3.eu-west-2.amazonaws.com"
+            "kms:EncryptionContext:aws:s3:arn" = "${aws_s3_bucket.state.arn}/url-shortener/envs/${each.key}/terraform.tfstate"
+          }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iam:ListOpenIDConnectProviders", "ec2:DescribeAvailabilityZones", "ec2:DescribeManagedPrefixLists", "ec2:GetManagedPrefixListEntries"]
         Resource = "*"
       },
       {

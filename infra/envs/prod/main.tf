@@ -1,9 +1,12 @@
 locals {
-  environment = "prod"
-  prefix      = "url-shortener-${local.environment}"
+  log_retention_days = 30
+  listener_port      = 8080
+  environment        = "prod"
+  prefix             = "url-shortener-${local.environment}"
 }
 
 module "networking" {
+  log_retention_days  = local.log_retention_days
   source              = "../../modules/networking"
   prefix              = local.prefix
   vpc_cidr            = "10.20.0.0/16"
@@ -11,11 +14,13 @@ module "networking" {
 }
 
 module "security" {
-  gateway_prefix_lists = module.networking.gateway_prefix_lists
-  source               = "../../modules/security-groups"
-  prefix               = local.prefix
-  vpc_id               = module.networking.vpc_id
-  app_port             = var.app_port
+  listener_port         = local.listener_port
+  origin_prefix_list_id = data.aws_ec2_managed_prefix_list.cloudfront.id
+  gateway_prefix_lists  = module.networking.gateway_prefix_lists
+  source                = "../../modules/security-groups"
+  prefix                = local.prefix
+  vpc_id                = module.networking.vpc_id
+  app_port              = var.app_port
 }
 
 module "dynamodb" {
@@ -36,7 +41,7 @@ module "ecs" {
   source               = "../../modules/ecs"
   prefix               = local.prefix
   desired_count        = 2
-  log_retention_days   = 30
+  log_retention_days   = local.log_retention_days
   container_image      = "${module.ecr.ecr_repository_url}:${var.image_tag}"
   dynamodb_table_name  = module.dynamodb.dynamodb_table_name
   dynamodb_table_arn   = module.dynamodb.dynamodb_table_arn
@@ -47,9 +52,10 @@ module "ecs" {
 }
 
 module "alb" {
-  source            = "../../modules/alb"
-  prefix            = local.prefix
-  vpc_id            = module.networking.vpc_id
-  alb_sg_id         = module.security.alb_sg_id
-  public_subnet_ids = module.networking.public_subnet_ids
+  source             = "../../modules/alb"
+  prefix             = local.prefix
+  vpc_id             = module.networking.vpc_id
+  alb_sg_id          = module.security.alb_sg_id
+  listener_port      = local.listener_port
+  private_subnet_ids = module.networking.private_subnet_ids
 }

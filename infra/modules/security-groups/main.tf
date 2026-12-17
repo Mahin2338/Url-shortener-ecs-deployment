@@ -32,10 +32,10 @@ resource "aws_security_group" "ecs" {
 
 resource "aws_vpc_security_group_ingress_rule" "http" {
   security_group_id = aws_security_group.alb.id
-  cidr_ipv4         = "0.0.0.0/0"
+  prefix_list_id    = var.origin_prefix_list_id
   ip_protocol       = "tcp"
-  from_port         = 80
-  to_port           = 80
+  from_port         = var.listener_port
+  to_port           = var.listener_port
 }
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_tasks" {

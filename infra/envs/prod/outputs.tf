@@ -1,4 +1,4 @@
-output "app_url" { value = "http://${module.alb.load_balancer_dns}" }
+output "app_url" { value = module.cloudfront.app_url }
 output "ecr_repository_url" { value = module.ecr.ecr_repository_url }
 output "table_name" { value = module.dynamodb.dynamodb_table_name }
 output "cluster_name" { value = module.ecs.cluster_name }

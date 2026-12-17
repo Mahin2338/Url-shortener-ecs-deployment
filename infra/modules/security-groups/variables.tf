@@ -9,3 +9,11 @@ variable "app_port" {
 }
 
 variable "gateway_prefix_lists" { type = map(string) }
+
+variable "listener_port" {
+  type = number
+}
+
+variable "origin_prefix_list_id" {
+  type = string
+}

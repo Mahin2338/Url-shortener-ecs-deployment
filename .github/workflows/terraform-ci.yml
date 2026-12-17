@@ -41,7 +41,7 @@ jobs:
           scan-type: config
           scan-ref: infra
           skip-dirs: '**/.terraform'
-          severity: CRITICAL
+          severity: HIGH,CRITICAL
           exit-code: '1'
 
   plan:
@@ -67,10 +67,12 @@ jobs:
       - name: Preview changes against saved state
         working-directory: infra/envs/${{ inputs.target }}
         env:
+          STATE_KEY: ${{ vars.TF_STATE_KMS_KEY_ARN }}
           BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_VAR_allowed_ipv4: ${{ vars.DEV_ALLOWED_IPV4 }}
           TF_VAR_image_tag: ${{ vars.BOOTSTRAP_IMAGE_TAG }}
         run: |
           : "${TF_VAR_image_tag:?Set BOOTSTRAP_IMAGE_TAG}"
           [[ "$BUCKET" == url-shortener-state-* ]] || exit 1
-          terraform init -input=false -lockfile=readonly -backend-config="bucket=${BUCKET:?}"
+          terraform init -input=false -lockfile=readonly -backend-config="bucket=${BUCKET:?}" -backend-config="kms_key_id=${STATE_KEY:?}"
           terraform plan -input=false -refresh=false -lock=false

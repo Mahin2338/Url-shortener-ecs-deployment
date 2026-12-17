@@ -1,8 +1,9 @@
 variable "github_role_name" { type = string }
 
 resource "aws_iam_role_policy" "release" {
-  name = "release-service"
-  role = var.github_role_name
+  count = var.github_role_name == null ? 0 : 1
+  name  = "release-service"
+  role  = var.github_role_name
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [

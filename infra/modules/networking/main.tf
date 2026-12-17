@@ -12,6 +12,15 @@ module "vpc" {
   enable_nat_gateway = false
   enable_vpn_gateway = false
 
+  enable_flow_log                                 = true
+  flow_log_traffic_type                           = "REJECT"
+  create_flow_log_cloudwatch_log_group            = true
+  create_flow_log_cloudwatch_iam_role             = true
+  flow_log_cloudwatch_log_group_name_suffix       = var.prefix
+  flow_log_cloudwatch_log_group_retention_in_days = var.log_retention_days
+  vpc_flow_log_iam_role_name                      = "${var.prefix}-flow"
+  vpc_flow_log_iam_policy_name                    = "${var.prefix}-flow"
+
   enable_dns_hostnames = true
   enable_dns_support   = true
 }

@@ -3,10 +3,12 @@ set -euo pipefail
 
 case "${1:-}" in
   dev) ;;
-  prod) : "${DEV_DIGEST:?Missing tested dev digest}" ;;
+  prod)
+    : "${DEV_DIGEST:?Missing tested dev digest}"
+    [[ "${APP_URL:-}" == https://* ]] || { echo "Expected HTTPS APP_URL" >&2; exit 1; }
+    ;;
   *) echo "Expected dev or prod" >&2; exit 1 ;;
 esac
-: "${APP_URL:?Set APP_URL for this environment}"
 name="url-shortener-$1"
 cluster="$name-cluster"
 tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -33,7 +35,18 @@ rollout() {
   aws ecs update-service --cluster "$cluster" --service "$name" --task-definition "$1" >/dev/null || return 1
   aws ecs wait services-stable --cluster "$cluster" --services "$name" || return 1
   # A circuit-breaker rollback also reaches steady state.
-  [[ "$(current_task)" == "$1" ]]
+  aws ecs describe-services --cluster "$cluster" --services "$name" --output json |
+    jq -e --arg task "$1" '
+      .services[0] | .taskDefinition == $task and .desiredCount > 0 and
+      .runningCount == .desiredCount and (.deployments | length) == 1 and
+      .deployments[0].rolloutState == "COMPLETED"' >/dev/null
+}
+
+check_endpoint() {
+  # The ALB checks /healthz during rollout. Dev blocks GitHub runner IPs.
+  if [[ "$1" == prod ]]; then
+    curl -fsS --max-time 10 --retry 3 "${APP_URL%/}/healthz" | jq -e '.status == "ok"'
+  fi
 }
 
 previous=$(current_task)
@@ -46,7 +59,7 @@ aws ecs describe-task-definition --task-definition "$previous" --query taskDefin
 next=$(aws ecs register-task-definition --cli-input-json file://task.json \
   --query taskDefinition.taskDefinitionArn --output text)
 
-if rollout "$next" && curl -fsS --max-time 10 --retry 3 "${APP_URL%/}/healthz" | jq -e '.status == "ok"'; then
+if rollout "$next" && check_endpoint "$1"; then
   echo "digest=$digest" >> "$GITHUB_OUTPUT"
 else
   echo "Release failed. Checking rollback." >&2

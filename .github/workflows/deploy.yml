@@ -39,8 +39,6 @@ jobs:
           aws-region: eu-west-2
       - id: release
         run: bash scripts/release.sh dev
-        env:
-          APP_URL: ${{ vars.APP_URL }}
   prod:
     needs: dev
     runs-on: ubuntu-latest

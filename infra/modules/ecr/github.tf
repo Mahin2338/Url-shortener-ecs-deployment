@@ -3,16 +3,18 @@ variable "environment" {
 }
 
 data "aws_iam_openid_connect_provider" "github" {
-  url = "https://token.actions.githubusercontent.com"
+  count = var.enable_github ? 1 : 0
+  url   = "https://token.actions.githubusercontent.com"
 }
 
 resource "aws_iam_role" "github" {
-  name = "${var.prefix}-github-publisher"
+  count = var.enable_github ? 1 : 0
+  name  = "${var.prefix}-github-publisher"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
-      Principal = { Federated = data.aws_iam_openid_connect_provider.github.arn }
+      Principal = { Federated = data.aws_iam_openid_connect_provider.github[0].arn }
       Action    = "sts:AssumeRoleWithWebIdentity"
       Condition = {
         StringEquals = {
@@ -27,8 +29,9 @@ resource "aws_iam_role" "github" {
 }
 
 resource "aws_iam_role_policy" "publish" {
-  name = "publish-image"
-  role = aws_iam_role.github.id
+  count = var.enable_github ? 1 : 0
+  name  = "publish-image"
+  role  = aws_iam_role.github[0].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -53,4 +56,9 @@ resource "aws_iam_role_policy" "publish" {
       }
     ]
   })
+}
+
+variable "enable_github" {
+  type    = bool
+  default = true
 }

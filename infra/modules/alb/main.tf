@@ -1,9 +1,10 @@
 resource "aws_lb" "main" {
-  name               = "${var.prefix}-alb"
-  internal           = false
-  load_balancer_type = "application"
-  security_groups    = [var.alb_sg_id]
-  subnets            = var.public_subnet_ids
+  name                       = "${var.prefix}-alb"
+  drop_invalid_header_fields = true
+  internal                   = true
+  load_balancer_type         = "application"
+  security_groups            = [var.alb_sg_id]
+  subnets                    = var.private_subnet_ids
 
   tags = {
     Name = "${var.prefix}-alb"
@@ -60,9 +61,11 @@ resource "aws_lb_target_group" "green" {
   }
 }
 
+# TLS terminates at CloudFront. Only the private VPC origin uses HTTP.
+#trivy:ignore:AVD-AWS-0054:exp:2027-03-17
 resource "aws_alb_listener" "name" {
   load_balancer_arn = aws_lb.main.arn
-  port              = 80
+  port              = var.listener_port
   protocol          = "HTTP"
 
   default_action {
