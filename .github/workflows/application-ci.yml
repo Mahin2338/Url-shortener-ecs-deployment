@@ -33,6 +33,16 @@ jobs:
           docker run -d --name shortener -p 127.0.0.1:8080:8080 shortener:tested
           trap 'docker logs shortener; docker rm -f shortener' EXIT
           curl -fsS --retry 10 --retry-all-errors --retry-delay 1 --max-time 4 http://127.0.0.1:8080/healthz | jq -e '.status == "ok"'
+          python -m pip install playwright
+          python -m playwright install chromium --only-shell
+          python url-shortener/app/tests/browser_check.py
+      - name: Save browser previews
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: previews
+          path: preview-*.png
+          retention-days: 7
+          overwrite: true
       - name: Scan image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

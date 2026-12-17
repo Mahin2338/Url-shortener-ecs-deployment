@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snip — URL shortener</title>
+<link rel="icon" href="/static/snip.svg">
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.4.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.4-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></symbol>
+<symbol id="open" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+</svg>
+<header><div class="brand"><svg><use href="#link"/></svg>Snip</div>
+<nav><a href="/docs">API docs <svg><use href="#open"/></svg></a>
+<button id="theme" aria-label="Use dark mode"><svg viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button></nav></header>
+<main>
+<section class="hero">
+<div><h1>Long link,<br>meet <em>short.</em></h1><p>Paste a URL and get a link you can share.</p></div>
+<img src="/static/snip.svg" alt="">
+</section>
+<form>
+<div class="field"><svg><use href="#link"/></svg><input aria-label="Long URL" placeholder="Paste your long URL here" type="text" inputmode="url" autocomplete="off" spellcheck="false" required maxlength="2083"></div>
+<button class="primary">Shorten <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+</form>
+<div id="notice" role="status"></div>
+<section class="history">
+<div class="heading"><h2>Recent links</h2><button id="clear" hidden>Clear history</button></div>
+<div id="rows"></div>
+<div id="empty"><svg><use href="#link"/></svg><div><strong>No links yet</strong><p>Links you shorten will appear here on this browser.</p></div></div>
+</section>
+<footer>Dev preview · Links work only on the allowed network. Avoid sensitive URLs.</footer>
+</main>
+<template id="row"><article><div class="details"><a target="_blank" rel="noopener noreferrer"><span></span><svg><use href="#open"/></svg></a><p></p></div><button class="copy"><svg><use href="#copy"/></svg><span>Copy</span></button></article></template>
+</body></html>

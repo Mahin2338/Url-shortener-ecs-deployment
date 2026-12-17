@@ -32,3 +32,23 @@ def test_missing_url(table):
 def test_unknown_link(table):
     table.get_item.return_value = {}
     assert client.get("/unknown").status_code == 404
+
+
+def test_home_and_assets(table):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "Shorten" in page.text
+    for asset in ("app.js", "style.css", "snip.svg"):
+        assert client.get("/static/" + asset).status_code == 200
+    table.get_item.assert_not_called()
+
+
+def test_reject_invalid_links(table):
+    for url in [
+        "javascript:alert(1)",
+        "data:text/html,hi",
+        "https://user:pass@example.org",
+        4,
+    ]:
+        assert client.post("/shorten", json={"url": url}).status_code == 400
+    table.put_item.assert_not_called()
