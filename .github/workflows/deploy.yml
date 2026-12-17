@@ -1,5 +1,11 @@
 name: Release
 on:
+  workflow_dispatch:
+    inputs:
+      promote_to_prod:
+        description: Promote the tested dev image to production after approval
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['url-shortener/app/**', 'scripts/**', '.github/workflows/**', 'infra/**']
@@ -40,6 +46,7 @@ jobs:
       - id: release
         run: bash scripts/release.sh dev
   prod:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.promote_to_prod
     needs: dev
     runs-on: ubuntu-latest
     environment: prod
